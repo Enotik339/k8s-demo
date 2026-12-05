@@ -1,18 +1,18 @@
-# k8s-demo-app
+# k8s-demo-app - рівень 75
 
 Демо‑сервіс на Node.js + Express, який показує повний шлях “код → Docker → Kubernetes”: робота з ConfigMap/Secret, probes, Service та Ingress.
 
-## Функціональність
+# Функціональність
 
-- `/api/status` повертає статус, режим (`APP_MODE`), версію (`1.0.0`) та поточний timestamp.
-- `/api/items` віддає статичний список об’єктів із підтримкою `?filter=` (substring search).
-- `/api/slow` симулює затримку через `SLOW_MS` або `?ms=`.
-- `/api/error` імітує `error/off/probabilistic` поведінку залежно від `ERROR_MODE`.
-- `/healthz` (liveness) завжди відповідає `ok`.
-- `/ready` (readiness) повертає `503` поки не мине `READINESS_DELAY_MS`, далі `200`.
-- Кожен запит логуються з методом, шляхом, статусом і часом обробки; є стартові логи та попередження, якщо `SECRET_TOKEN` не заданий.
+`/api/status` повертає статус, режим (`APP_MODE`), версію (`1.0.0`) та поточний timestamp.
+`/api/items` віддає статичний список об’єктів із підтримкою `?filter=` (substring search).
+`/api/slow` симулює затримку через `SLOW_MS` або `?ms=`.
+`/api/error` імітує `error/off/probabilistic` поведінку залежно від `ERROR_MODE`.
+`/healthz` (liveness) завжди відповідає `ok`.
+`/ready` (readiness) повертає `503` поки не мине `READINESS_DELAY_MS`, далі `200`.
+Кожен запит логуються з методом, шляхом, статусом і часом обробки; є стартові логи та попередження, якщо `SECRET_TOKEN` не заданий.
 
-## Змінні середовища
+# Змінні середовища
 
 | Змінна | За замовчуванням | Опис |
 | --- | --- | --- |
@@ -23,27 +23,27 @@
 | `READINESS_DELAY_MS` | `5000` | Скільки мс /ready лишається неготовим. |
 | `SECRET_TOKEN` | _(required)_ | Секрет; лише попередження в логах, якщо відсутній. |
 
-## Локальний запуск
+# Локальний запуск
 
 ```bash
-# встановлюємо залежності
+
 npm install
-# запускаємо сервіс (можна npm start)
+# старт
 npm run dev
-# швидко перевіряємо статус
+# перевірка
 curl http://localhost:8080/api/status
 ```
 
-## Docker
+# Docker
 
 ```bash
-# збираємо контейнер
+# контейнер
 docker build -t k8s-demo-app:1.0.0 .
-# запускаємо образ з пробросом порту та секретом
+# запуск образу з пробросом порту та секретом
 docker run -p 8080:8080 --env SECRET_TOKEN=local k8s-demo-app:1.0.0
 ```
 
-## Kubernetes‑маніфести
+# Kubernetes‑маніфести
 
 Папка `k8s/` містить:
 
@@ -116,66 +116,66 @@ minikube delete
 
 ### 4. Namespace / ConfigMap / Secret
 ```bash
-# створюємо namespace
+# створення namespace
 kubectl apply -f k8s/namespace.yaml
-# додаємо ConfigMap з налаштуваннями
+# додавання ConfigMap з налаштуваннями
 kubectl apply -f k8s/configmap.yaml
-# додаємо Secret із SECRET_TOKEN
+# додавання Secret із SECRET_TOKEN
 kubectl apply -f k8s/secret.yaml
-# перевіряємо, що namespace існує
+# перевірка, що namespace існує
 kubectl get ns k8s-demo
-# дивимося, що ConfigMap і Secret доступні
+# перевірка, що ConfigMap і Secret доступні
 kubectl get configmap,secret -n k8s-demo
 ```
 
 ### 5. Deployment + Service
 ```bash
-# створюємо Deployment
+# створення Deployment
 kubectl apply -f k8s/deployment.yaml
-# створюємо Service
+# створення Service
 kubectl apply -f k8s/service.yaml
-# дивимося всі ключові ресурси
+# дивлюся всі ключові ресурси
 kubectl get deployment,rs,pods,svc -n k8s-demo
-# розбираємо Deployment детально
+# розбираю Deployment детально
 kubectl describe deployment k8s-demo-api -n k8s-demo
 # проброс порту через Service
 kubectl port-forward svc/k8s-demo-api -n k8s-demo 8080:80
 curl http://localhost:8080/api/status
-# перевіряємо IP pod-ів / на якій ноді
+# перевірка IP pod-ів / на якій ноді
 kubectl get pods -o wide -n k8s-demo
-# видаляємо pod аби побачити самовідновлення ReplicaSet
+# видалення pod аби побачити самовідновлення ReplicaSet
 kubectl delete pod <pod-name> -n k8s-demo
 ```
 
 ### 6. Probes/Readiness
 ```bash
-# стежимо за READY-статусом
+# стежу за READY-статусом
 kubectl get pods -n k8s-demo
-# дивимося події readiness/liveness
+# дивилюся події readiness/liveness
 kubectl describe pod <pod-name> -n k8s-demo
-# читаємо логи всіх реплік
+# читаю логи всіх реплік
 kubectl logs deployment/k8s-demo-api -n k8s-demo -f
-# змінюємо ConfigMap (наприклад READINESS_DELAY_MS)
+# змінюю ConfigMap (наприклад READINESS_DELAY_MS)
 kubectl apply -f k8s/configmap.yaml
-# перезапускаємо Deployment, щоб підтягнути нові env
+# перезапускаю Deployment, щоб підтягнути нові env
 kubectl rollout restart deployment k8s-demo-api -n k8s-demo
 ```
 
 ### 7. Ingress - робимо DNS маску для додатку
 ```bash
-# вмикаємо Ingress Controller
+# вмикаю Ingress Controller
 minikube addons enable ingress
-# збираємо образ усередині Minikube
+# збираю образ усередині Minikube
 minikube image build -t maxnavrotsky/k8s-demo-app:1.0.0 .
-# застосовуємо Ingress-маніфест
+# застосовую Ingress-маніфест
 kubectl apply -f k8s/ingress.yaml
-# додаємо домен у /etc/hosts
+# додаю домен у /etc/hosts
 echo "127.0.0.1 k8s-demo.local" | sudo tee -a /etc/hosts
-# тримаємо tunnel активним
+# тримаю tunnel активним
 sudo minikube tunnel
-# дивимося Ingress
+# дивлюся Ingress
 kubectl get ingress -n k8s-demo
-# тестуємо дружній URL
+# тестую дружній URL
 curl http://k8s-demo.local/api/status
 ```
 
@@ -183,16 +183,16 @@ curl http://k8s-demo.local/api/status
 ```bash
 # загальний знімок namespace
 kubectl get all -n k8s-demo
-# дивимося конкретні pod-и
+# дивлюся конкретні pod-и
 kubectl get pods -n k8s-demo
 # події та стан pod-а
 kubectl describe pod <pod-name> -n k8s-demo
 # логи конкретної pod-и
 kubectl logs pod/<pod-name> -n k8s-demo
-# дивимося Service
+# дивлюся Service
 kubectl get svc -n k8s-demo
 kubectl describe svc k8s-demo-api -n k8s-demo
-# аналізуємо Ingress
+# аналізую Ingress
 kubectl get ingress -n k8s-demo
 kubectl describe ingress k8s-demo-ingress -n k8s-demo
 # логи Ingress Controller
